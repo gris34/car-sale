@@ -1,3 +1,4 @@
+import { deleteClientAction } from "@/app/actions"
 import { Button } from "@/components/ui/button"
 import {
     Table,
@@ -9,9 +10,8 @@ import {
 } from "@/components/ui/table"
 import { Plus } from "lucide-react"
 import Link from "next/link"
-import { createClient } from "@/lib/supabase/client"
 import { cookies } from "next/headers"
-import { createServerClient, type CookieOptions } from '@supabase/ssr'
+import { createServerClient } from '@supabase/ssr'
 
 async function getClients() {
     const cookieStore = await cookies()
@@ -28,11 +28,15 @@ async function getClients() {
         }
     )
 
-    const { data: clients } = await supabase
+    const { data: clients, error } = await supabase
         .from('clients')
         .select('*')
-        .is('deleted_at', null)
         .order('created_at', { ascending: false })
+
+    if (error) {
+        console.error('Error fetching clients:', error)
+        return []
+    }
     return clients || []
 }
 
@@ -75,9 +79,17 @@ export default async function ClientsPage() {
                                     <TableCell>{client.phone}</TableCell>
                                     <TableCell>{client.address}</TableCell>
                                     <TableCell className="text-right">
-                                        <Link href={`/clients/${client.id}`}>
-                                            <Button variant="ghost" size="sm">Ver</Button>
-                                        </Link>
+                                        <div className="flex justify-end gap-2">
+                                            <Link href={`/clients/${client.id}`}>
+                                                <Button variant="ghost" size="sm">Ver</Button>
+                                            </Link>
+                                            <form action={deleteClientAction}>
+                                                <input type="hidden" name="id" value={client.id} />
+                                                <Button type="submit" variant="destructive" size="sm">
+                                                    Eliminar
+                                                </Button>
+                                            </form>
+                                        </div>
                                     </TableCell>
                                 </TableRow>
                             ))

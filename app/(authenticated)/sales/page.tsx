@@ -1,4 +1,5 @@
 
+import { deleteSaleAction } from "@/app/sales-actions"
 import { Button } from "@/components/ui/button"
 import {
     Table,
@@ -86,9 +87,18 @@ export default async function SalesPage() {
                                     <TableCell className="text-right">${sale.balance?.toLocaleString()}</TableCell>
                                     <TableCell className="text-right font-bold">${sale.total_amount?.toLocaleString()}</TableCell>
                                     <TableCell className="text-right">
-                                        <Link href={`/sales/${sale.id}`}>
-                                            <Button variant="ghost" size="sm">Ver Plan</Button>
-                                        </Link>
+                                        <div className="flex justify-end gap-2">
+                                            <Link href={`/sales/${sale.id}`}>
+                                                <Button variant="ghost" size="sm">Ver Plan</Button>
+                                            </Link>
+                                            <form action={deleteSaleAction}>
+                                                <input type="hidden" name="id" value={sale.id} />
+                                                <input type="hidden" name="vehicle_id" value={sale.vehicle_id ?? ""} />
+                                                <Button type="submit" variant="destructive" size="sm">
+                                                    Eliminar
+                                                </Button>
+                                            </form>
+                                        </div>
                                     </TableCell>
                                 </TableRow>
                             ))

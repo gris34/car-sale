@@ -1,3 +1,4 @@
+import { deleteVehicleAction } from "@/app/actions"
 import { Button } from "@/components/ui/button"
 import {
     Table,
@@ -27,11 +28,16 @@ async function getVehicles() {
         }
     )
 
-    const { data } = await supabase
+    const { data, error } = await supabase
         .from('vehicles')
         .select('*')
-        .is('deleted_at', null)
         .order('created_at', { ascending: false })
+
+    if (error) {
+        console.error('Error fetching vehicles:', error)
+        return []
+    }
+
     return data || []
 }
 
@@ -87,9 +93,17 @@ export default async function InventoryPage() {
                                     </TableCell>
                                     <TableCell className="text-right font-bold text-green-700">Gs. {Number(car.list_price).toLocaleString('es-PY')}</TableCell>
                                     <TableCell className="text-right">
-                                        <Link href={`/inventory/${car.id}`}>
-                                            <Button variant="ghost" size="sm">Ver</Button>
-                                        </Link>
+                                        <div className="flex justify-end gap-2">
+                                            <Link href={`/inventory/${car.id}`}>
+                                                <Button variant="ghost" size="sm">Ver</Button>
+                                            </Link>
+                                            <form action={deleteVehicleAction}>
+                                                <input type="hidden" name="id" value={car.id} />
+                                                <Button type="submit" variant="destructive" size="sm">
+                                                    Eliminar
+                                                </Button>
+                                            </form>
+                                        </div>
                                     </TableCell>
                                 </TableRow>
                             ))

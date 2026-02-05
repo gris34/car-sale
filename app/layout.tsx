@@ -26,7 +26,7 @@ export default function RootLayout({
   return (
     <html lang="es">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} min-h-screen bg-[#0B1018] text-slate-100 selection:bg-[#0C7779]/30 selection:text-white antialiased`}
       >
         <AuthProvider>
           {children}

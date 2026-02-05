@@ -3,6 +3,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { revalidatePath } from 'next/cache'
 import { calculateAmortizationSchedule } from '@/lib/financing'
 
 // Need to duplicate types or share them. Ideally share.
@@ -10,6 +11,21 @@ type Refuerzo = {
     monthIndex: number;
     amount: number;
 };
+
+async function getSupabase() {
+    const cookieStore = await cookies()
+    return createServerClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        {
+            cookies: {
+                get(name: string) {
+                    return cookieStore.get(name)?.value
+                },
+            },
+        }
+    )
+}
 
 export async function createSaleAction(saleData: {
     clientId: string;
@@ -22,18 +38,7 @@ export async function createSaleAction(saleData: {
     startDate: string;
     refuerzos: Refuerzo[];
 }) {
-    const cookieStore = await cookies()
-    const supabase = createServerClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-        {
-            cookies: {
-                get(name: string) {
-                    return cookieStore.get(name)?.value
-                },
-            },
-        }
-    )
+    const supabase = await getSupabase()
 
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) throw new Error("Unauthorized")
@@ -99,4 +104,46 @@ export async function createSaleAction(saleData: {
     }
 
     redirect('/sales')
+}
+
+export async function deleteSaleAction(formData: FormData) {
+    const supabase = await getSupabase()
+
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) throw new Error("Unauthorized")
+
+    const id = formData.get('id') as string
+    if (!id) throw new Error("Sale ID is required")
+
+    let vehicleId = formData.get('vehicle_id') as string | null
+
+    if (!vehicleId) {
+        const { data: saleRecord } = await supabase
+            .from('sales')
+            .select('vehicle_id')
+            .eq('id', id)
+            .single()
+
+        vehicleId = saleRecord?.vehicle_id ?? null
+    }
+
+    const { error } = await supabase.from('sales').delete().eq('id', id)
+
+    if (error) {
+        console.error('Supabase error deleting sale:', error)
+        throw new Error(`Failed to delete sale: ${error.message}`)
+    }
+
+    if (vehicleId) {
+        const { error: vehicleError } = await supabase
+            .from('vehicles')
+            .update({ status: 'available' })
+            .eq('id', vehicleId)
+
+        if (vehicleError) {
+            console.error('Error updating vehicle status after deleting sale:', vehicleError)
+        }
+    }
+
+    revalidatePath('/sales')
 }
